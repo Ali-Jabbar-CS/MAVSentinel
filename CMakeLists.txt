@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.25...4.2)
 project(MAVSentinel VERSION 0.1.0 LANGUAGES CXX)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+enable_testing()
+
 add_subdirectory(src)
 add_subdirectory(apps)
+add_subdirectory(tests)
