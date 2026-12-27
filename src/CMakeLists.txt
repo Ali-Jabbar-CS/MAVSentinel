@@ -1,7 +1,9 @@
 add_library(mavsentinel_core
     STATIC
         version.cpp
+        pcap.cpp
 )
+
 
 target_include_directories(mavsentinel_core
     PUBLIC
@@ -20,3 +22,4 @@ target_compile_options(mavsentinel_core
         -Wpedantic
         -Werror
 )
+

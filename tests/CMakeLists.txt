@@ -10,6 +10,8 @@ FetchContent_MakeAvailable(googletest)
 
 add_executable(mavsentinel_tests
     test_version.cpp
+    test_endian.cpp
+    test_pcap.cpp
 )
 
 target_link_libraries(mavsentinel_tests
@@ -28,3 +30,8 @@ target_compile_options(mavsentinel_tests
 
 include(GoogleTest)
 gtest_discover_tests(mavsentinel_tests)
+
+target_compile_definitions(mavsentinel_tests
+    PRIVATE
+        MAVSENTINEL_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
+)
