@@ -1,0 +1,15 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug endian test",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/tests/mavsentinel_tests",
+            "args": [
+                "--gtest_filter=Endian.ReadsGlobalPositionFromCapture"
+            ],
+            "cwd": "${workspaceFolder}"
+        }
+    ]
+}

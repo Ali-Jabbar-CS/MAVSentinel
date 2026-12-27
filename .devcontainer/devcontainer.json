@@ -12,7 +12,8 @@
             "extensions": [
                 "llvm-vs-code-extensions.vscode-clangd",
                 "ms-vscode.cmake-tools",
-                "ms-python.python"
+                "ms-python.python",
+                "vadimcn.vscode-lldb"
             ],
             "settings": {
                 "editor.formatOnSave": true,
