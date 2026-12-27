@@ -2,6 +2,7 @@ add_library(mavsentinel_core
     STATIC
         version.cpp
         pcap.cpp
+        frame.cpp
 )
 
 
