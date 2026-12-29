@@ -3,6 +3,7 @@ add_library(mavsentinel_core
         version.cpp
         pcap.cpp
         frame.cpp
+        crc.cpp
 )
 
 

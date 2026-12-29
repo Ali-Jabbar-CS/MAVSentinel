@@ -13,6 +13,7 @@ add_executable(mavsentinel_tests
     test_endian.cpp
     test_pcap.cpp
     test_frame.cpp
+    test_crc.cpp
 )
 
 target_link_libraries(mavsentinel_tests

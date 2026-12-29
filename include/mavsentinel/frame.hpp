@@ -22,6 +22,7 @@ struct Frame {
   std::uint32_t msgid{};
   std::vector<std::uint8_t> payload;
   std::uint16_t checksum{};
+  bool crc_verified{};
 
   bool is_signed() const noexcept {
     return (incompat_flags & kIncompatFlagSigned) != 0;
@@ -31,11 +32,13 @@ struct Frame {
 class FrameParser {
 public:
   std::vector<Frame> feed(std::span<const std::uint8_t> bytes);
-  std::size_t bytes_discarded() const noexcept { return bytes_discarded_; }
+  std::size_t bytes_discarded() const noexcept { return bytes_discarded_; };
+  std::size_t crc_errors() const noexcept { return crc_errors_; }
 
 private:
   std::vector<std::uint8_t> buffer_;
   std::size_t bytes_discarded_ = 0;
+  std::size_t crc_errors_ = 0;
 };
 
 } // namespace mavsentinel
