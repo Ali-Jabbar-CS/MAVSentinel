@@ -1,4 +1,5 @@
 #include <mavsentinel/frame.hpp>
+#include <mavsentinel/link_monitor.hpp>
 #include <mavsentinel/messages.hpp>
 #include <mavsentinel/udp_socket.hpp>
 #include <mavsentinel/version.hpp>
@@ -22,6 +23,13 @@ volatile std::sig_atomic_t g_stop = 0;
 
 void handle_sigint(int) { g_stop = 1; }
 
+std::uint64_t now_us() {
+  const auto since_epoch = std::chrono::steady_clock::now().time_since_epoch();
+  return static_cast<std::uint64_t>(
+      std::chrono::duration_cast<std::chrono::microseconds>(since_epoch)
+          .count());
+}
+
 struct Snapshot {
   std::size_t frames = 0;
   std::optional<mavsentinel::Heartbeat> heartbeat;
@@ -29,20 +37,46 @@ struct Snapshot {
   std::optional<mavsentinel::GlobalPositionInt> position;
 };
 
-void print_status(const Snapshot &s, const mavsentinel::FrameParser &parser) {
-  std::print("frames {:6}  crc_err {:3}  ", s.frames, parser.crc_errors());
+void report(const mavsentinel::Observation &obs) {
+  using mavsentinel::LinkEvent;
+  switch (obs.event) {
+  case LinkEvent::FirstFrame:
+    std::println("[link] new source sysid {} compid {}", obs.sysid, obs.compid);
+    break;
+  case LinkEvent::Resumed:
+    std::println("[link] sysid {} compid {} resumed after silence", obs.sysid,
+                 obs.compid);
+    break;
+  case LinkEvent::Backward:
+    std::println("[ALERT] sysid {} compid {} seq {} is {} behind: replayed or "
+                 "spoofed frame?",
+                 obs.sysid, obs.compid, obs.seq, obs.distance);
+    break;
+  default:
+    break;
+  }
+}
+
+void print_status(const Snapshot &s, const mavsentinel::FrameParser &parser,
+                  const mavsentinel::LinkMonitor &monitor) {
+  const auto &link = monitor.stats();
+  std::print("frames {:6}  crc_err {:2}  gaps {:2}  lost {:3}  back {:2}  ",
+             s.frames, parser.crc_errors(), link.gaps, link.frames_lost,
+             link.backward);
+  if (monitor.is_silent(now_us())) {
+    std::println("LINK LOST");
+    return;
+  }
   if (s.heartbeat) {
     const bool armed = (s.heartbeat->base_mode & kModeFlagArmed) != 0;
     std::print("{:8}  ", armed ? "ARMED" : "DISARMED");
   }
   if (s.attitude) {
-    std::print("roll {:+6.2f}°  pitch {:+6.2f}°  yaw {:+7.2f}°  ",
-               s.attitude->roll * kRadToDeg, s.attitude->pitch * kRadToDeg,
-               s.attitude->yaw * kRadToDeg);
+    std::print("roll {:+6.2f}°  pitch {:+6.2f}°  ",
+               s.attitude->roll * kRadToDeg, s.attitude->pitch * kRadToDeg);
   }
   if (s.position) {
-    std::print("lat {:.6f}  lon {:.6f}  alt {:.1f} m", s.position->lat_deg(),
-               s.position->lon_deg(), s.position->alt_m());
+    std::print("alt {:.1f} m", s.position->alt_m());
   }
   std::println("");
 }
@@ -62,6 +96,7 @@ int main() {
                mavsentinel::version(), kGcsPort);
 
   mavsentinel::FrameParser parser;
+  mavsentinel::LinkMonitor monitor;
   Snapshot snapshot;
   auto next_print = std::chrono::steady_clock::now() + std::chrono::seconds{1};
 
@@ -74,6 +109,8 @@ int main() {
 
     for (const auto &frame : parser.feed(*datagram)) {
       ++snapshot.frames;
+      report(monitor.observe(frame, now_us()));
+
       const auto message = mavsentinel::decode_message(frame);
       if (!message) {
         continue;
@@ -90,7 +127,7 @@ int main() {
     }
 
     if (std::chrono::steady_clock::now() >= next_print) {
-      print_status(snapshot, parser);
+      print_status(snapshot, parser, monitor);
       next_print += std::chrono::seconds{1};
     }
   }

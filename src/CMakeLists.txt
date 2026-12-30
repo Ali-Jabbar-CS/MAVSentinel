@@ -6,6 +6,7 @@ add_library(mavsentinel_core
         crc.cpp
         messages.cpp
         udp_socket.cpp
+        link_monitor.cpp
 )
 
 
