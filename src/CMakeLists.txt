@@ -4,6 +4,7 @@ add_library(mavsentinel_core
         pcap.cpp
         frame.cpp
         crc.cpp
+        messages.cpp
 )
 
 
