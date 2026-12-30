@@ -15,6 +15,7 @@ add_executable(mavsentinel_tests
     test_frame.cpp
     test_crc.cpp
     test_messages.cpp
+    test_udp_socket.cpp
 )
 
 target_link_libraries(mavsentinel_tests
