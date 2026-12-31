@@ -1,5 +1,5 @@
 # MAVSentinel
-
+[![CI](https://github.com/Ali-Jabbar-CS/MAVSentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/Ali-Jabbar-CS/MAVSentinel/actions/workflows/ci.yml)
 A hardened MAVLink 2 telemetry pipeline for UAV ground control, written in C++23.
 
 MAVSentinel receives telemetry from a PX4 quadcopter over UDP, decodes it, and checks it before anything reaches the operator. The goal is a ground station that can tell the difference between ordinary packet loss and telemetry that was replayed or spoofed. That matters because MAVLink signing is optional, and an unsigned link accepts any well-formed packet.
