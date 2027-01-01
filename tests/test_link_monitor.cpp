@@ -126,6 +126,45 @@ TEST(LinkMonitor, BurstLossRecoversWithoutBlamingTheDrone) {
     EXPECT_TRUE(trusted) << "lost " << lost;
   }
 }
+TEST(LinkMonitor, ReorderedFramesAreIgnoredWithoutBlame) {
+  LinkMonitor monitor;
+  monitor.observe(make_frame(10), 0);
+  EXPECT_FALSE(monitor.observe(make_frame(30), 3 * kMs).trusted());
+  EXPECT_EQ(monitor.observe(make_frame(11), 4 * kMs).injected, 0);
+  monitor.observe(make_frame(13), 6 * kMs);
+  EXPECT_FALSE(monitor.observe(make_frame(12), 7 * kMs).trusted());
+  EXPECT_EQ(monitor.observe(make_frame(14), 9 * kMs).injected, 0);
+}
+
+TEST(LinkMonitor, RecoversFromBurstOnALossyLink) {
+  LinkMonitor monitor;
+  monitor.observe(make_frame(0), 0);
+  bool trusted = false;
+  for (int i = 0; i < 40; ++i) {
+    if (i % 3 == 0) {
+      continue;
+    }
+    const auto obs =
+        monitor.observe(make_frame(static_cast<std::uint8_t>(61 + i)),
+                        static_cast<std::uint64_t>(3 * i + 3) * kMs);
+    EXPECT_EQ(obs.injected, 0);
+    trusted = trusted || obs.trusted();
+  }
+  EXPECT_TRUE(trusted);
+}
+
+TEST(LinkMonitor, BurstLossIsCounted) {
+  LinkMonitor monitor;
+  monitor.observe(make_frame(0), 0);
+  int lost = 0;
+  for (int i = 0; i < 20; ++i) {
+    lost += monitor
+                .observe(make_frame(static_cast<std::uint8_t>(61 + i)),
+                         static_cast<std::uint64_t>(3 * i + 3) * kMs)
+                .lost;
+  }
+  EXPECT_EQ(lost, 60);
+}
 
 TEST(LinkMonitor, TracksEachSourceSeparately) {
   LinkMonitor monitor;

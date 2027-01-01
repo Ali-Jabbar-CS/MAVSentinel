@@ -19,6 +19,7 @@ add_executable(mavsentinel_tests
     test_link_monitor.cpp
     test_gps_monitor.cpp
     test_ground_station.cpp
+    test_link_health.cpp
 )
 
 target_link_libraries(mavsentinel_tests

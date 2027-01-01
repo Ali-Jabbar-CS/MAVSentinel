@@ -100,6 +100,7 @@ int main() {
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
+    station.tick(now_us());
     draw_dashboard(station, now_us(), kDarkOps);
     ImGui::Render();
 

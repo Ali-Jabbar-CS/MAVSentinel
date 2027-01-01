@@ -18,6 +18,11 @@ struct Observation {
   std::uint8_t seq{};
   int distance{};
   int injected{};
+  int lost{};
+
+  bool accepted() const noexcept {
+    return trusted() || event == LinkEvent::Gap;
+  }
 
   bool trusted() const noexcept {
     return event == LinkEvent::FirstFrame || event == LinkEvent::InSequence ||
@@ -48,6 +53,7 @@ private:
   struct Candidate {
     std::uint8_t next_seq{};
     std::uint64_t since_us{};
+    int skipped{};
   };
 
   struct SourceState {

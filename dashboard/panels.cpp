@@ -10,6 +10,7 @@ namespace {
 
 using mavsentinel::AlertKind;
 using mavsentinel::GroundStation;
+using mavsentinel::LinkState;
 using mavsentinel::TrackPoint;
 
 constexpr float kPi = std::numbers::pi_v<float>;
@@ -56,7 +57,7 @@ void draw_banner(ImDrawList *draw, const Box &box, const GroundStation &station,
     color = theme.muted;
     title = "WAITING FOR DRONE";
     detail = "Listening on UDP 14550";
-  } else if (station.link().is_silent(now_us)) {
+  } else if (station.health().state() == LinkState::Lost) {
     title = "LINK LOST";
     detail = "No frames for more than 2 seconds";
   } else if (station.alert_active(AlertKind::PositionJump, now_us)) {
@@ -71,6 +72,10 @@ void draw_banner(ImDrawList *draw, const Box &box, const GroundStation &station,
   } else if (station.alert_active(AlertKind::SequenceAnomaly, now_us)) {
     title = "SUSPICIOUS FRAMES IGNORED";
     detail = station.alerts().at(AlertKind::SequenceAnomaly).detail;
+  } else if (station.health().state() == LinkState::Degraded) {
+    color = theme.warn;
+    title = "LINK DEGRADED";
+    detail = "Weak connection, no attack detected";
   } else {
     color = theme.good;
     title = "TELEMETRY TRUSTED";
@@ -218,6 +223,37 @@ void draw_readouts(ImDrawList *draw, const Box &box,
         std::format("{} frames", station.link().stats().frames));
 }
 
+void draw_link(ImDrawList *draw, const Box &box, const GroundStation &station,
+               const Theme &theme) {
+  panel(draw, box, theme, "LINK");
+  const auto &health = station.health();
+  ImU32 color = theme.muted;
+  switch (health.state()) {
+  case LinkState::Waiting:
+    break;
+  case LinkState::Good:
+    color = theme.good;
+    break;
+  case LinkState::Degraded:
+    color = theme.warn;
+    break;
+  case LinkState::Lost:
+    color = theme.bad;
+    break;
+  }
+  const float left = box.min.x + 14;
+  const float right = box.center().x + 20;
+  label(draw, {left, box.min.y + 34}, color, 22.0f, to_string(health.state()));
+  if (health.state() == LinkState::Waiting ||
+      health.state() == LinkState::Lost) {
+    return;
+  }
+  label(draw, {right, box.min.y + 34}, theme.text, 22.0f,
+        std::format("{:.1f}% lost", health.loss_percent()));
+  label(draw, {right, box.min.y + 60}, theme.muted, 14.0f,
+        std::format("{:.0f} frames/s", health.frames_per_second()));
+}
+
 void draw_altitude(ImDrawList *draw, const Box &box,
                    const GroundStation &station, const Theme &theme) {
   panel(draw, box, theme, "ALTITUDE (above sea level)");
@@ -282,8 +318,9 @@ void draw_dashboard(const GroundStation &station, std::uint64_t now_us,
            theme);
   draw_altitude(draw, {{kGap, alt_top}, {side - kGap, size.y - kGap}}, station,
                 theme);
-  draw_horizon(draw, {{side, top}, {right, top + 210}}, station, theme);
-  draw_readouts(draw, {{side, top + 222}, {right, top + 314}}, station, theme);
-  draw_alerts(draw, {{side, top + 326}, {right, size.y - kGap}}, station,
+  draw_horizon(draw, {{side, top}, {right, top + 176}}, station, theme);
+  draw_readouts(draw, {{side, top + 188}, {right, top + 274}}, station, theme);
+  draw_link(draw, {{side, top + 286}, {right, top + 372}}, station, theme);
+  draw_alerts(draw, {{side, top + 384}, {right, size.y - kGap}}, station,
               now_us, theme);
 }

@@ -30,7 +30,9 @@ void GroundStation::handle(const Frame &frame, std::uint64_t now_us) {
           std::format("sysid {} is not your drone", frame.sysid));
     return;
   }
-
+  if (link.accepted()) {
+    health_.record(link.lost, now_us);
+  }
   for (int i = 0; i < link.injected; ++i) {
     raise(AlertKind::SequenceAnomaly, now_us,
           "frames outside the drone's sequence");

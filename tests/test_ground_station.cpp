@@ -9,6 +9,7 @@
 
 using mavsentinel::AlertKind;
 using mavsentinel::GroundStation;
+using mavsentinel::LinkState;
 
 namespace {
 
@@ -137,6 +138,34 @@ TEST(GroundStation, TruncatedPacketCannotSwallowRealOnes) {
   station.ingest(truncated, 1 * kMs);
   station.ingest(position(1, kHomeLat), 2 * kMs);
   EXPECT_TRUE(station.vehicle().position.has_value());
+}
+TEST(GroundStation, LossyLinkDegradesWithoutAnyAlert) {
+  GroundStation station;
+  std::uint64_t now = 0;
+  for (int i = 0; i < 1'000; ++i) {
+    now += 3 * kMs;
+    if (i % 5 != 0) {
+      station.ingest(heartbeat(static_cast<std::uint8_t>(i), 0), now);
+    }
+  }
+  EXPECT_EQ(station.health().state(), LinkState::Degraded);
+  EXPECT_NEAR(station.health().loss_percent(), 20.0, 1.0);
+  EXPECT_TRUE(station.alerts().empty());
+}
+
+TEST(GroundStation, AttackDoesNotLowerLinkHealth) {
+  GroundStation station;
+  std::uint64_t now = 0;
+  for (int i = 0; i < 1'000; ++i) {
+    now += 3 * kMs;
+    station.ingest(heartbeat(static_cast<std::uint8_t>(i), 0), now);
+    if (i % 30 == 29) {
+      station.ingest(heartbeat(static_cast<std::uint8_t>(i + 100), kArmed),
+                     now);
+    }
+  }
+  EXPECT_EQ(station.health().state(), LinkState::Good);
+  EXPECT_EQ(station.alerts().at(AlertKind::SequenceAnomaly).count, 33u);
 }
 
 TEST(GroundStation, AlertExpires) {

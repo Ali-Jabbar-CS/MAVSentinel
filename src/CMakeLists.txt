@@ -9,6 +9,7 @@ add_library(mavsentinel_core
         link_monitor.cpp
         gps_monitor.cpp
         ground_station.cpp
+        link_health.cpp
 )
 
 

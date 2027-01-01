@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <mavsentinel/link_monitor.hpp>
 
 namespace mavsentinel {
@@ -5,6 +6,7 @@ namespace {
 
 constexpr int kHalfSeqSpace = 128;
 constexpr int kMaxGap = 8;
+constexpr int kReorderWindow = 32;
 constexpr std::uint64_t kTakeoverUs = 50'000;
 
 } // namespace
@@ -21,6 +23,7 @@ Observation LinkMonitor::observe(const Frame &frame, std::uint64_t now_us) {
       .seq = frame.seq,
       .distance = 0,
       .injected = 0,
+      .lost = 0,
   };
 
   const auto key =
@@ -46,17 +49,24 @@ Observation LinkMonitor::observe(const Frame &frame, std::uint64_t now_us) {
   }
 
   const bool continues_candidate =
-      source.candidate && frame.seq == source.candidate->next_seq;
+      source.candidate &&
+      static_cast<std::uint8_t>(frame.seq - source.candidate->next_seq) <=
+          kMaxGap;
 
   if (delta > kMaxGap) {
     if (!continues_candidate) {
-      source.candidate = Candidate{.next_seq = 0, .since_us = now_us};
+      source.candidate =
+          Candidate{.next_seq = 0, .since_us = now_us, .skipped = delta};
     }
     source.candidate->next_seq = static_cast<std::uint8_t>(frame.seq + 1);
-    ++source.rejected;
+    if (std::min(delta, 256 - delta) > kReorderWindow) {
+      ++source.rejected;
+    }
 
     if (now_us - source.candidate->since_us >= kTakeoverUs) {
       ++stats_.resumes;
+      result.lost = source.candidate->skipped;
+      stats_.frames_lost += static_cast<std::uint64_t>(result.lost);
       source = SourceState{.last_seq = frame.seq, .last_seen_us = now_us};
       result.event = LinkEvent::Resumed;
       return result;
@@ -82,6 +92,7 @@ Observation LinkMonitor::observe(const Frame &frame, std::uint64_t now_us) {
     stats_.frames_lost += static_cast<std::uint64_t>(delta);
     result.event = LinkEvent::Gap;
     result.distance = delta;
+    result.lost = delta;
   }
 
   source = SourceState{.last_seq = frame.seq, .last_seen_us = now_us};
