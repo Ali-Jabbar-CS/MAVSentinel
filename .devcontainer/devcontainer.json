@@ -5,8 +5,13 @@
     },
     "remoteUser": "ubuntu",
     "runArgs": [
-        "--network=host"
+        "--network=host",
+        "--volume=/mnt/wslg/.X11-unix:/tmp/.X11-unix:ro"
     ],
+    "remoteEnv": {
+        "DISPLAY": ":0",
+        "LIBGL_ALWAYS_SOFTWARE": "1"
+    },
     "customizations": {
         "vscode": {
             "extensions": [
