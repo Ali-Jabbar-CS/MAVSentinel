@@ -16,7 +16,8 @@ constexpr std::size_t kMaxTrailPoints = 3'000;
 
 void GroundStation::ingest(std::span<const std::uint8_t> datagram,
                            std::uint64_t now_us) {
-  for (const auto &frame : parser_.feed(datagram)) {
+  FrameParser parser;
+  for (const auto &frame : parser.feed(datagram)) {
     handle(frame, now_us);
   }
 }

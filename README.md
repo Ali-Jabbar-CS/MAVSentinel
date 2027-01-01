@@ -33,6 +33,17 @@ The most frequent messages in the fixture, which the first decoders will target:
 | 74 | `VFR_HUD` | 5 |
 | 0 | `HEARTBEAT` | 1 |
 
+## Security model and limits
+
+MAVSentinel watches an unsigned MAVLink 2 link and only displays telemetry that
+passes its sequence and GPS checks. It cannot stop:
+
+- an attacker who can read the link and copy the next sequence number
+- GPS spoofing slow enough that the flight controller follows it
+- false altitude, because only horizontal position is checked
+
+**Planned:** MAVLink 2 message signing, so frames made without the shared key are rejected.
+
 ## Roadmap
 
 ### Next

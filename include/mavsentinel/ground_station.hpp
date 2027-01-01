@@ -70,7 +70,6 @@ private:
   void raise(AlertKind kind, std::uint64_t now_us, std::string detail);
 
   std::uint8_t my_sysid_;
-  FrameParser parser_;
   LinkMonitor link_;
   GpsMonitor gps_;
   Vehicle vehicle_;

@@ -130,6 +130,15 @@ TEST(GroundStation, OneForgedFrameRaisesOneAlert) {
   EXPECT_EQ(station.alerts().at(AlertKind::SequenceAnomaly).count, 1u);
 }
 
+TEST(GroundStation, TruncatedPacketCannotSwallowRealOnes) {
+  GroundStation station;
+  station.ingest(heartbeat(0, 0), 0);
+  const Bytes truncated{0xfd, 255, 0, 0, 9, 1, 1, 0xff, 0xff, 0xff};
+  station.ingest(truncated, 1 * kMs);
+  station.ingest(position(1, kHomeLat), 2 * kMs);
+  EXPECT_TRUE(station.vehicle().position.has_value());
+}
+
 TEST(GroundStation, AlertExpires) {
   GroundStation station;
   station.ingest(heartbeat(0, 0, 2), 0);

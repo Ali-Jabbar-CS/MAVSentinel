@@ -8,3 +8,9 @@ enable_testing()
 add_subdirectory(src)
 add_subdirectory(apps)
 add_subdirectory(tests)
+
+
+option(MAVSENTINEL_BUILD_DASHBOARD "Build the graphical dashboard" ON)
+if(MAVSENTINEL_BUILD_DASHBOARD)
+    add_subdirectory(dashboard)
+endif()
