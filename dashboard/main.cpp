@@ -45,6 +45,7 @@ bool drain(mavsentinel::UdpSocket &socket,
     const auto datagram = socket.receive();
     if (!datagram) {
       std::println(stderr, "error: {}", datagram.error());
+      std::println(stderr, "Is another MAVSentinel window or terminal open?");
       return false;
     }
     if (datagram->empty()) {

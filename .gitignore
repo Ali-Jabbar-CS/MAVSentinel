@@ -67,3 +67,4 @@ vcpkg_installed/
 Testing/
 .cache/
 fuzz/corpus/
+__pycache__/

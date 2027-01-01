@@ -14,7 +14,15 @@ MAGIC = 0xFD
 MSG_HEARTBEAT = 0
 MSG_GPS_RAW_INT = 24
 MSG_GLOBAL_POSITION_INT = 33
-CRC_EXTRA = {MSG_HEARTBEAT: 50, MSG_GPS_RAW_INT: 24, MSG_GLOBAL_POSITION_INT: 104}
+MSG_COMMAND_INT = 75
+MSG_COMMAND_LONG = 76
+CRC_EXTRA = {
+    MSG_HEARTBEAT: 50,
+    MSG_GPS_RAW_INT: 24,
+    MSG_GLOBAL_POSITION_INT: 104,
+    MSG_COMMAND_INT: 158,
+    MSG_COMMAND_LONG: 152,
+}
 MODE_FLAG_ARMED = 0x80
 DEFAULT_PCAP = Path(__file__).resolve().parent.parent / "tests" / "data" / "sih_idle.pcap"
 
@@ -40,7 +48,7 @@ def fake_heartbeat() -> bytes:
 
 
 def fake_position(time_boot_ms: int) -> bytes:
-    lat = int(47.407743 * 1e7)
+    lat = int(47.398643 * 1e7)
     lon = int(8.545594 * 1e7)
     alt_mm = 1_000_000
     return struct.pack("<IiiiihhhH", time_boot_ms, lat, lon, alt_mm, 0, 0, 0, 0, 0)
