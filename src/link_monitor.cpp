@@ -4,6 +4,8 @@ namespace mavsentinel {
 namespace {
 
 constexpr int kHalfSeqSpace = 128;
+constexpr int kMaxGap = 8;
+constexpr std::uint64_t kTakeoverUs = 50'000;
 
 } // namespace
 
@@ -18,6 +20,7 @@ Observation LinkMonitor::observe(const Frame &frame, std::uint64_t now_us) {
       .compid = frame.compid,
       .seq = frame.seq,
       .distance = 0,
+      .injected = 0,
   };
 
   const auto key =
@@ -42,11 +45,36 @@ Observation LinkMonitor::observe(const Frame &frame, std::uint64_t now_us) {
     return result;
   }
 
-  if (delta >= kHalfSeqSpace) {
-    ++stats_.backward;
-    result.event = LinkEvent::Backward;
-    result.distance = 256 - delta;
+  const bool continues_candidate =
+      source.candidate && frame.seq == source.candidate->next_seq;
+
+  if (delta > kMaxGap) {
+    if (!continues_candidate) {
+      source.candidate = Candidate{.next_seq = 0, .since_us = now_us};
+    }
+    source.candidate->next_seq = static_cast<std::uint8_t>(frame.seq + 1);
+    ++source.rejected;
+
+    if (now_us - source.candidate->since_us >= kTakeoverUs) {
+      ++stats_.resumes;
+      source = SourceState{.last_seq = frame.seq, .last_seen_us = now_us};
+      result.event = LinkEvent::Resumed;
+      return result;
+    }
+    if (delta >= kHalfSeqSpace) {
+      ++stats_.backward;
+      result.event = LinkEvent::Backward;
+      result.distance = 256 - delta;
+    } else {
+      ++stats_.ahead;
+      result.event = LinkEvent::Ahead;
+      result.distance = delta;
+    }
     return result;
+  }
+
+  if (!continues_candidate) {
+    result.injected = source.rejected;
   }
 
   if (delta > 0) {
@@ -72,6 +100,8 @@ const char *to_string(LinkEvent event) noexcept {
     return "in sequence";
   case LinkEvent::Gap:
     return "gap";
+  case LinkEvent::Ahead:
+    return "ahead";
   case LinkEvent::Backward:
     return "backward";
   case LinkEvent::Resumed:

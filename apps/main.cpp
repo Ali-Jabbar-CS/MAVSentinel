@@ -41,6 +41,11 @@ struct Snapshot {
 
 void report(const mavsentinel::Observation &obs) {
   using mavsentinel::LinkEvent;
+  if (obs.injected > 0) {
+    std::println("[ALERT] sysid {} compid {} {} injected frame(s): replayed "
+                 "or spoofed?",
+                 obs.sysid, obs.compid, obs.injected);
+  }
   switch (obs.event) {
   case LinkEvent::FirstFrame:
     std::println("[link] new source sysid {} compid {}", obs.sysid, obs.compid);
@@ -48,11 +53,6 @@ void report(const mavsentinel::Observation &obs) {
   case LinkEvent::Resumed:
     std::println("[link] sysid {} compid {} resumed after silence", obs.sysid,
                  obs.compid);
-    break;
-  case LinkEvent::Backward:
-    std::println("[ALERT] sysid {} compid {} seq {} is {} behind: replayed or "
-                 "spoofed frame?",
-                 obs.sysid, obs.compid, obs.seq, obs.distance);
     break;
   default:
     break;

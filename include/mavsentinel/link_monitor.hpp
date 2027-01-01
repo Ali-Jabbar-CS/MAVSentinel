@@ -5,10 +5,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <optional>
 
 namespace mavsentinel {
 
-enum class LinkEvent { FirstFrame, InSequence, Gap, Backward, Resumed };
+enum class LinkEvent { FirstFrame, InSequence, Gap, Ahead, Backward, Resumed };
 
 struct Observation {
   LinkEvent event{};
@@ -16,12 +17,19 @@ struct Observation {
   std::uint8_t compid{};
   std::uint8_t seq{};
   int distance{};
+  int injected{};
+
+  bool trusted() const noexcept {
+    return event == LinkEvent::FirstFrame || event == LinkEvent::InSequence ||
+           event == LinkEvent::Resumed;
+  }
 };
 
 struct LinkStats {
   std::uint64_t frames = 0;
   std::uint64_t gaps = 0;
   std::uint64_t frames_lost = 0;
+  std::uint64_t ahead = 0;
   std::uint64_t backward = 0;
   std::uint64_t resumes = 0;
 };
@@ -37,9 +45,16 @@ public:
   std::size_t source_count() const noexcept { return sources_.size(); }
 
 private:
+  struct Candidate {
+    std::uint8_t next_seq{};
+    std::uint64_t since_us{};
+  };
+
   struct SourceState {
     std::uint8_t last_seq{};
     std::uint64_t last_seen_us{};
+    std::optional<Candidate> candidate{};
+    int rejected{};
   };
 
   std::map<std::uint16_t, SourceState> sources_;

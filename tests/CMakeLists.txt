@@ -18,6 +18,7 @@ add_executable(mavsentinel_tests
     test_udp_socket.cpp
     test_link_monitor.cpp
     test_gps_monitor.cpp
+    test_ground_station.cpp
 )
 
 target_link_libraries(mavsentinel_tests

@@ -81,6 +81,52 @@ TEST(LinkMonitor, JumpAfterSilenceIsResumeNotAttack) {
   EXPECT_EQ(monitor.stats().backward, 0u);
 }
 
+TEST(LinkMonitor, NextRealFrameExposesInjectedOne) {
+  LinkMonitor monitor;
+  monitor.observe(make_frame(10), 0);
+  const auto forged = monitor.observe(make_frame(100), 1 * kMs);
+  EXPECT_EQ(forged.event, LinkEvent::Ahead);
+  EXPECT_FALSE(forged.trusted());
+  const auto real = monitor.observe(make_frame(11), 2 * kMs);
+  EXPECT_TRUE(real.trusted());
+  EXPECT_EQ(real.injected, 1);
+}
+
+TEST(LinkMonitor, ForgedStreamCannotTakeOverLiveLink) {
+  LinkMonitor monitor;
+  std::uint64_t now = 0;
+  int injected = 0;
+  for (int i = 0; i < 200; ++i) {
+    now += 2 * kMs;
+    const auto real =
+        monitor.observe(make_frame(static_cast<std::uint8_t>(i)), now);
+    EXPECT_TRUE(real.trusted());
+    injected += real.injected;
+    now += 1 * kMs;
+    const auto forged =
+        monitor.observe(make_frame(static_cast<std::uint8_t>(i + 150)), now);
+    EXPECT_FALSE(forged.trusted());
+  }
+  EXPECT_EQ(injected, 199);
+}
+
+TEST(LinkMonitor, BurstLossRecoversWithoutBlamingTheDrone) {
+  for (int lost = 9; lost < 256; ++lost) {
+    LinkMonitor monitor;
+    monitor.observe(make_frame(0), 0);
+    std::uint64_t now = 0;
+    bool trusted = false;
+    for (int i = 1; i <= 25; ++i) {
+      now += 3 * kMs;
+      const auto obs =
+          monitor.observe(make_frame(static_cast<std::uint8_t>(lost + i)), now);
+      EXPECT_EQ(obs.injected, 0) << "lost " << lost;
+      trusted = obs.trusted();
+    }
+    EXPECT_TRUE(trusted) << "lost " << lost;
+  }
+}
+
 TEST(LinkMonitor, TracksEachSourceSeparately) {
   LinkMonitor monitor;
   monitor.observe(make_frame(5, 1, 1), 0);
