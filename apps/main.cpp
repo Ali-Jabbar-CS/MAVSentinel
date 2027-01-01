@@ -1,4 +1,5 @@
 #include <mavsentinel/frame.hpp>
+#include <mavsentinel/gps_monitor.hpp>
 #include <mavsentinel/link_monitor.hpp>
 #include <mavsentinel/messages.hpp>
 #include <mavsentinel/udp_socket.hpp>
@@ -8,6 +9,7 @@
 #include <csignal>
 #include <cstdint>
 #include <cstdio>
+#include <map>
 #include <numbers>
 #include <optional>
 #include <print>
@@ -57,6 +59,24 @@ void report(const mavsentinel::Observation &obs) {
   }
 }
 
+void report_gps(std::uint8_t sysid, const mavsentinel::GpsObservation &obs) {
+  using mavsentinel::GpsEvent;
+  switch (obs.event) {
+  case GpsEvent::ImpossibleJump:
+    std::println("[ALERT] sysid {} position jumped {:.0f} m, limit {:.0f} m: "
+                 "forged telemetry?",
+                 sysid, obs.distance_m, obs.limit_m);
+    break;
+  case GpsEvent::SourceMismatch:
+    std::println("[ALERT] sysid {} raw GPS is {:.0f} m from the drone's own "
+                 "estimate, limit {:.0f} m: GPS spoofing?",
+                 sysid, obs.distance_m, obs.limit_m);
+    break;
+  default:
+    break;
+  }
+}
+
 void print_status(const Snapshot &s, const mavsentinel::FrameParser &parser,
                   const mavsentinel::LinkMonitor &monitor) {
   const auto &link = monitor.stats();
@@ -80,7 +100,6 @@ void print_status(const Snapshot &s, const mavsentinel::FrameParser &parser,
   }
   std::println("");
 }
-
 } // namespace
 
 int main() {
@@ -97,6 +116,7 @@ int main() {
 
   mavsentinel::FrameParser parser;
   mavsentinel::LinkMonitor monitor;
+  std::map<std::uint8_t, mavsentinel::GpsMonitor> gps;
   Snapshot snapshot;
   auto next_print = std::chrono::steady_clock::now() + std::chrono::seconds{1};
 
@@ -122,7 +142,14 @@ int main() {
         snapshot.attitude = *att;
       } else if (const auto *pos =
                      std::get_if<mavsentinel::GlobalPositionInt>(&*message)) {
-        snapshot.position = *pos;
+        const auto obs = gps[frame.sysid].observe_estimate(*pos, now_us());
+        report_gps(frame.sysid, obs);
+        if (obs.trusted()) {
+          snapshot.position = *pos;
+        }
+      } else if (const auto *raw =
+                     std::get_if<mavsentinel::GpsRawInt>(&*message)) {
+        report_gps(frame.sysid, gps[frame.sysid].observe_raw(*raw, now_us()));
       }
     }
 

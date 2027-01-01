@@ -9,6 +9,7 @@
 namespace mavsentinel {
 
 inline constexpr std::uint32_t kMsgHeartbeat = 0;
+inline constexpr std::uint32_t kMsgGpsRawInt = 24;
 inline constexpr std::uint32_t kMsgAttitude = 30;
 inline constexpr std::uint32_t kMsgGlobalPositionInt = 33;
 inline constexpr std::uint32_t kMsgVfrHud = 74;
@@ -20,6 +21,23 @@ struct Heartbeat {
   std::uint8_t base_mode{};
   std::uint8_t system_status{};
   std::uint8_t mavlink_version{};
+};
+
+struct GpsRawInt {
+  std::uint64_t time_usec{};
+  std::int32_t lat{};
+  std::int32_t lon{};
+  std::int32_t alt{};
+  std::uint16_t eph{};
+  std::uint16_t epv{};
+  std::uint16_t vel{};
+  std::uint16_t cog{};
+  std::uint8_t fix_type{};
+  std::uint8_t satellites_visible{};
+
+  double lat_deg() const noexcept { return lat / 1e7; }
+  double lon_deg() const noexcept { return lon / 1e7; }
+  bool has_3d_fix() const noexcept { return fix_type >= 3; }
 };
 
 struct Attitude {
@@ -58,8 +76,8 @@ struct VfrHud {
   std::uint16_t throttle{};
 };
 
-using Message = std::variant<Heartbeat, Attitude, GlobalPositionInt, VfrHud>;
-
+using Message =
+    std::variant<Heartbeat, GpsRawInt, Attitude, GlobalPositionInt, VfrHud>;
 std::optional<Message> decode_message(const Frame &frame);
 
 } // namespace mavsentinel

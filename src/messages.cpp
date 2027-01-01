@@ -30,6 +30,23 @@ Heartbeat decode_heartbeat(const Frame &frame) {
   };
 }
 
+GpsRawInt decode_gps_raw_int(const Frame &frame) {
+  const auto p = padded<30>(frame.payload);
+  const std::span b{p};
+  return GpsRawInt{
+      .time_usec = read_le<std::uint64_t>(b.subspan<0, 8>()),
+      .lat = read_le<std::int32_t>(b.subspan<8, 4>()),
+      .lon = read_le<std::int32_t>(b.subspan<12, 4>()),
+      .alt = read_le<std::int32_t>(b.subspan<16, 4>()),
+      .eph = read_le<std::uint16_t>(b.subspan<20, 2>()),
+      .epv = read_le<std::uint16_t>(b.subspan<22, 2>()),
+      .vel = read_le<std::uint16_t>(b.subspan<24, 2>()),
+      .cog = read_le<std::uint16_t>(b.subspan<26, 2>()),
+      .fix_type = b[28],
+      .satellites_visible = b[29],
+  };
+}
+
 Attitude decode_attitude(const Frame &frame) {
   const auto p = padded<28>(frame.payload);
   const std::span b{p};
@@ -79,6 +96,8 @@ std::optional<Message> decode_message(const Frame &frame) {
   switch (frame.msgid) {
   case kMsgHeartbeat:
     return decode_heartbeat(frame);
+  case kMsgGpsRawInt:
+    return decode_gps_raw_int(frame);
   case kMsgAttitude:
     return decode_attitude(frame);
   case kMsgGlobalPositionInt:

@@ -12,8 +12,9 @@ from pathlib import Path
 
 MAGIC = 0xFD
 MSG_HEARTBEAT = 0
+MSG_GPS_RAW_INT = 24
 MSG_GLOBAL_POSITION_INT = 33
-CRC_EXTRA = {MSG_HEARTBEAT: 50, MSG_GLOBAL_POSITION_INT: 104}
+CRC_EXTRA = {MSG_HEARTBEAT: 50, MSG_GPS_RAW_INT: 24, MSG_GLOBAL_POSITION_INT: 104}
 MODE_FLAG_ARMED = 0x80
 DEFAULT_PCAP = Path(__file__).resolve().parent.parent / "tests" / "data" / "sih_idle.pcap"
 
@@ -81,9 +82,21 @@ def forged_frames(sysid: int, count: int) -> list[bytes]:
     return frames
 
 
+def fake_raw_gps(time_usec: int) -> bytes:
+    lat = int(47.398193 * 1e7)
+    lon = int(8.545594 * 1e7)
+    return struct.pack("<QiiiHHHHBB", time_usec, lat, lon, 489_400, 70, 110, 0, 0, 3, 10)
+
+
+def forged_raw_gps_frames(count: int) -> list[bytes]:
+    return [
+        build_frame(200 + i, 1, 1, MSG_GPS_RAW_INT, fake_raw_gps(time_usec=i * 200_000))
+        for i in range(count)
+    ]
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["replay", "spoof", "impostor"])
+    parser.add_argument("mode", choices=["replay", "spoof", "impostor", "gps"])
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=14550)
     parser.add_argument("--count", type=int, default=100)
@@ -95,6 +108,8 @@ def main() -> None:
         frames = read_pcap_payloads(args.pcap)[: args.count]
     elif args.mode == "spoof":
         frames = forged_frames(sysid=1, count=args.count)
+    elif args.mode == "gps":
+        frames = forged_raw_gps_frames(count=args.count)
     else:
         frames = forged_frames(sysid=2, count=args.count)
 

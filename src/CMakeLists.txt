@@ -7,6 +7,7 @@ add_library(mavsentinel_core
         messages.cpp
         udp_socket.cpp
         link_monitor.cpp
+        gps_monitor.cpp
 )
 
 
