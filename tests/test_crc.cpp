@@ -32,6 +32,16 @@ TEST(Crc, MatchesCapturedAttitudeFrame) {
 TEST(Crc, UnknownMessageHasNoCrcExtra) {
   EXPECT_FALSE(mavsentinel::crc_extra_for(999999).has_value());
 }
+TEST(FrameParserCrc, CutOffFrameDoesNotEatTheNextOne) {
+  std::vector<std::uint8_t> bytes(kAttitudeFrame.begin(),
+                                  kAttitudeFrame.begin() + 12);
+  bytes.insert(bytes.end(), kAttitudeFrame.begin(), kAttitudeFrame.end());
+
+  FrameParser parser;
+  const auto frames = parser.feed(bytes);
+  ASSERT_EQ(frames.size(), 1u);
+  EXPECT_TRUE(frames[0].crc_verified);
+}
 
 TEST(FrameParserCrc, DropsCorruptedFrameAndResyncs) {
   std::vector<std::uint8_t> bytes = kAttitudeFrame;
