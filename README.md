@@ -59,6 +59,7 @@ The dashboard reports these as a `DEGRADED` link instead.
 - **An attacker who silences the real drone.** Once the real messages stop, a steady fake stream is accepted after about 50 ms.
 - **Slow GPS spoofing.** If the drone's own estimate follows the fake signal, nothing disagrees.
 - **False altitude.** Only horizontal position is checked.
+- **Old news.** If every message arrives equally late, as on a satellite link, nothing is lost or out of order, so the link still shows `GOOD` while the screen is behind.
 
 The real fix for the first two is **MAVLink 2 message signing**, which needs a secret key the attacker doesn't have. That is the next planned feature.
 
@@ -118,8 +119,9 @@ tools/                 flight, attack and bad-network scripts
 ## Roadmap
 
 - [ ] MAVLink 2 message signing
+- [ ] Measuring link delay, tested at radio and satellite latencies
+- [ ] Tracking several drones and warning before they get too close
 - [ ] Altitude checks
-- [ ] Tracking several drones at once
 - [ ] Tests on a big-endian machine (s390x) in CI
 - [ ] Generating message decoders from the official MAVLink definitions
 
